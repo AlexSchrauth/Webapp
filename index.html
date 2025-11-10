@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
+<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
+<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
+<!--[if gt IE 8]>      <html class="no-js"> <!--<![endif]-->
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>Web App</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="style.css">
+               <!-- MOBILE WEB APP, ADD THIS TO <head>..</head> OF index.html -->
+       <link rel="icon" type="image/png" href="favicon.png" />
+       <link rel="apple-touch-icon" href="favicon.png">
+       <meta name="apple-mobile-web-app-title" content="favicon.png">
+       <meta name="apple-mobile-web-app-capable" content="yes">
+       <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+    </head>
+    <body>
+        <!--[if lt IE 7]>
+            <p class="browsehappy">You are using an <strong>outdated</strong> browser. Please <a href="#">upgrade your browser</a> to improve your experience.</p>
+        <![endif]-->
+        
+        <script src="" async defer></script>
+    </body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Screen Switcher Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.8s ease;
+        }
+
+        /* Define the waving animation */
+        @keyframes wave {
+            0% { transform: rotate(0deg); }
+            15% { transform: rotate(14deg); }
+            30% { transform: rotate(-8deg); }
+            45% { transform: rotate(14deg); }
+            60% { transform: rotate(-4deg); }
+            75% { transform: rotate(10deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* Class for the waving state */
+        .hand-waving {
+            animation: wave 1.5s infinite;
+        }
+        
+        /* Base classes applied to the container */
+        .game-box-base {
+            /* These classes are fixed and applied to all states */
+            @apply flex flex-col items-center justify-center 
+                   rounded-2xl shadow-2xl transition-all duration-700 ease-in-out 
+                   p-6 text-center relative-container overflow-hidden;
+            min-height: 24rem;
+        }
+        
+        /* Default size classes (used for initial load and lose screen) */
+        .game-box-default {
+             @apply w-11/12 max-w-2xl h-96;
+        }
+        /* Expanded size for rules screen and all loop screens */
+        .game-box-expanded {
+             @apply w-11/12 max-w-4xl h-5/6;
+        }
+        
+        /* Class to allow for absolute positioning within the container */
+        .relative-container {
+            position: relative;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 flex items-center justify-center h-screen w-full">
+
+    <div id="screen-container" 
+         class="game-box-base game-box-default text-white bg-gray-800">
+        
+        <div id="instruction-text-container" class="flex flex-col items-center z-20">
+            <p class="text-xl md:text-2xl font-semibold mb-4 opacity-75" id="instruction-text">
+                Waiting for next random switch...
+            </p>
+        </div>
+        
+        <h1 id="screen-title" class="text-4xl md:text-6xl font-extrabold tracking-tight z-20">
+            Initializing
+        </h1>
+        <p id="timer-display" class="mt-8 text-lg font-mono bg-white/20 px-4 py-2 rounded-full hidden z-20">
+            Waiting...
+        </p>
+
+        <button id="action-button" 
+                class="absolute 
+                       bg-red-700 hover:bg-red-600 active:bg-red-800 text-white 
+                       text-2xl font-bold py-4 px-8 rounded-full shadow-lg 
+                       transition-all duration-300 transform scale-0 opacity-0 
+                       focus:outline-none focus:ring-4 focus:ring-red-400/50 z-30">
+            PRESS ME TO CONTINUE
+        </button>
+
+        <div id="cartoon-hand" 
+             class="absolute text-7xl transition-all ease-linear z-10" 
+             style="opacity: 0; top: 100%; left: 0; transform: translate(-50%, -50%);">
+            👋
+        </div>
+        
+        <button id="restart-button"
+                class="absolute bottom-10 
+                       bg-green-600 hover:bg-green-500 text-white 
+                       text-xl font-bold py-3 px-6 rounded-full shadow-xl 
+                       transition-all duration-300 transform scale-0 opacity-0 
+                       focus:outline-none focus:ring-4 focus:ring-green-400/50 z-40">
+            Restart Game
+        </button>
+
+    </div>
+
+    <script>
+        const screenContainer = document.getElementById('screen-container');
+        const screenTitle = document.getElementById('screen-title');
+        const instructionText = document.getElementById('instruction-text');
+        const timerDisplay = document.getElementById('timer-display');
+        const actionButton = document.getElementById('action-button');
+        const cartoonHand = document.getElementById('cartoon-hand');
+        const restartButton = document.getElementById('restart-button'); 
+
+        // Configuration
+        const CHALLENGE_TIME = 670; // 0.67 seconds 
+        const INTRO_TIME = 7000;  // 7 seconds for the rules screen
+        
+        // Define the set of screens to cycle through
+        const screens = [
+            { title: "Welcome: The Reflex Test", color: "bg-gray-800", text: "text-white" }, 
+            { title: "Screen Alpha", color: "bg-red-600" }, 
+            { title: "Screen Beta", color: "bg-blue-600" }, 
+            { title: "Screen Gamma", color: "bg-green-600" },
+            { title: "Screen Delta", color: "bg-purple-600" },
+            { title: "Screen Epsilon", color: "bg-yellow-600", text: "text-gray-900" } 
+        ];
+
+        const LOOP_START_INDEX = 1;
+        const LOOP_END_INDEX = screens.length - 1; 
+        const LOOP_RANGE = LOOP_END_INDEX - LOOP_START_INDEX + 1; 
+        
+        let challengeScreenIndex = 0; 
+        let currentScreenIndex = -1;
+        let activeTimer = null; 
+        let failureTimeout = null; 
+        let hasShownIntro = false; 
+        let buttonPositionX = '50%';
+        let buttonPositionY = '50%';
+
+
+        /**
+         * Clears all running timers and resets visual state.
+         */
+        function clearAllState() {
+            if (activeTimer) clearTimeout(activeTimer);
+            if (failureTimeout) clearTimeout(failureTimeout);
+            activeTimer = null;
+            failureTimeout = null;
+            
+            timerDisplay.textContent = 'Waiting...';
+            
+            hideButton();
+            hideRestartButton();
+            resetHand(); 
+        }
+        
+        /**
+         * Calculates a random position for the button (15% to 85% range).
+         */
+        function getRandomPosition() {
+            const min = 15;
+            const max = 85;
+            const x = Math.floor(Math.random() * (max - min + 1)) + min;
+            const y = Math.floor(Math.random() * (max - min + 1)) + min;
+            
+            buttonPositionX = `${x}%`;
+            buttonPositionY = `${y}%`;
+            
+            actionButton.style.left = buttonPositionX;
+            actionButton.style.top = buttonPositionY;
+            actionButton.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function hideButton() {
+            actionButton.classList.remove('scale-100', 'opacity-100');
+            actionButton.classList.add('scale-0', 'opacity-0');
+        }
+
+        function showButton() {
+            actionButton.classList.remove('scale-0', 'opacity-0');
+            actionButton.classList.add('scale-100', 'opacity-100');
+        }
+
+        function showRestartButton() {
+            restartButton.classList.remove('scale-0', 'opacity-0');
+            restartButton.classList.add('scale-100', 'opacity-100');
+        }
+        
+        function hideRestartButton() {
+            restartButton.classList.remove('scale-100', 'opacity-100');
+            restartButton.classList.add('scale-0', 'opacity-0');
+        }
+        
+        function resetHand() {
+            cartoonHand.classList.remove('hand-waving');
+            cartoonHand.style.opacity = '0';
+            cartoonHand.style.transitionDuration = '0ms'; 
+            cartoonHand.style.top = '100%'; 
+            cartoonHand.style.left = '0%';
+            cartoonHand.style.transform = 'translate(-50%, -50%)'; 
+        }
+
+        function startTimer(endTime) {
+            if (activeTimer) clearInterval(activeTimer); 
+
+            const interval = 100;
+            const timerId = setInterval(() => {
+                const remaining = endTime - Date.now();
+                if (remaining <= 0) {
+                    clearInterval(timerId);
+                } else {
+                    const seconds = (remaining / 1000).toFixed(2);
+                    timerDisplay.textContent = `Next switch in: ${seconds}s`;
+                }
+            }, interval);
+            
+            activeTimer = timerId;
+        }
+        
+        /**
+         * Enters the terminal "Lose" state.
+         */
+        function goToLoseScreen() {
+            console.error(`LOSS: Button not pressed in time (${CHALLENGE_TIME / 1000}s).`);
+            
+            clearAllState();
+
+            // Set the final, definitive class list for the lose screen
+            screenContainer.className = "game-box-base game-box-default text-white bg-black border-4 border-red-600";
+            
+            screenTitle.textContent = "YOU LOSE!";
+            instructionText.innerHTML = `<p>Failure! The cartoon hand beat you!</p>`;
+            
+            currentScreenIndex = -2; 
+            showRestartButton(); 
+        }
+
+        /**
+         * Handler for the required button click.
+         */
+        function handleButtonClick() {
+            if (failureTimeout) {
+                clearTimeout(failureTimeout); 
+                failureTimeout = null;
+                
+                hideButton();
+                resetHand(); 
+                
+                advanceScreen(); 
+            }
+        }
+        
+        /**
+         * Resets and starts the game from the beginning.
+         */
+        function restartGame() {
+            clearAllState(); 
+            
+            challengeScreenIndex = Math.floor(Math.random() * LOOP_RANGE) + LOOP_START_INDEX;
+            
+            currentScreenIndex = -1;
+            hasShownIntro = false;
+            
+            advanceScreen();
+        }
+
+
+        /**
+         * Switches the current screen and sets up the next action (automatic or manual/timed).
+         */
+        function advanceScreen() {
+            // Clear previous timers and resets state variables
+            if (activeTimer) clearTimeout(activeTimer);
+            if (failureTimeout) clearTimeout(failureTimeout);
+            activeTimer = null;
+            failureTimeout = null;
+            resetHand();
+            hideRestartButton();
+
+            if (currentScreenIndex === -2) return; 
+
+            // --- Determine Next Index ---
+            if (currentScreenIndex === -1) {
+                currentScreenIndex = 0;
+            } else if (currentScreenIndex === 0) {
+                currentScreenIndex = LOOP_START_INDEX;
+                hasShownIntro = true;
+            } else if (currentScreenIndex >= LOOP_START_INDEX && currentScreenIndex < LOOP_END_INDEX) {
+                currentScreenIndex++;
+            } else if (currentScreenIndex === LOOP_END_INDEX) {
+                currentScreenIndex = LOOP_START_INDEX;
+            }
+
+            const nextScreen = screens[currentScreenIndex];
+            
+            const isChallenge = currentScreenIndex === challengeScreenIndex;
+            const isIntro = currentScreenIndex === 0 && !hasShownIntro; 
+            const isLoopScreen = currentScreenIndex >= LOOP_START_INDEX; 
+            
+            // --- 1. Reset and Apply Base, Size, Color, and Text Classes ---
+            let classString = "game-box-base ";
+            
+            // Apply Size
+            if (isIntro || isLoopScreen) {
+                classString += 'game-box-expanded '; 
+            } else {
+                classString += 'game-box-default '; 
+            }
+            
+            // Apply Color and Text
+            classString += nextScreen.color + ' ';
+            classString += nextScreen.text || 'text-white';
+
+            // Apply the new definitive class list
+            screenContainer.className = classString.trim();
+            screenTitle.textContent = nextScreen.title;
+
+
+            // --- 2. Interaction Logic and Scheduling ---
+            if (isIntro) {
+                // Intro Screen
+                instructionText.innerHTML = `
+                    <p class="text-3xl font-bold mb-4">RULES</p>
+                    <ul class="list-disc list-inside text-left mx-auto max-w-lg space-y-3 text-lg">
+                        <li>The screen will switch randomly (2-5 seconds).</li>
+                        <li>One screen will be the **Challenge Screen** (look for the button).</li>
+                        <li>You must find and press the **RED BUTTON** within <span class="font-bold text-red-400">${CHALLENGE_TIME / 1000} seconds</span>!</li>
+                        <li>**The button location will be RANDOM!**</li>
+                    </ul>
+                    <p class="mt-8 text-2xl font-bold">Starting the game in 7 seconds...</p>
+                `;
+                
+                cartoonHand.classList.add('hand-waving');
+                cartoonHand.style.opacity = '1';
+                cartoonHand.style.top = '25%'; 
+                cartoonHand.style.left = '80%';
+
+                const delay = INTRO_TIME;
+                const endTime = Date.now() + delay;
+
+                startTimer(endTime); 
+                activeTimer = setTimeout(advanceScreen, delay);
+            }
+            else if (isChallenge) {
+                // Challenge Screen
+                instructionText.innerHTML = `CRITICAL: PRESS THE BUTTON NOW! (${CHALLENGE_TIME / 1000}s window)`;
+                
+                getRandomPosition(); 
+                showButton();
+
+                cartoonHand.style.transitionDuration = `${CHALLENGE_TIME}ms`;
+                cartoonHand.style.opacity = '1';
+
+                setTimeout(() => {
+                    cartoonHand.style.top = buttonPositionY;
+                    cartoonHand.style.left = buttonPositionX;
+                    cartoonHand.style.transform = 'translate(-50%, -50%) rotate(360deg)'; 
+                }, 10); 
+
+                failureTimeout = setTimeout(goToLoseScreen, CHALLENGE_TIME); 
+            } else {
+                // Loop Screens
+                instructionText.innerHTML = `<p>Waiting for next random switch...</p>`;
+
+                const minDelay = 2000;
+                const maxDelay = 5000;
+                const delay = Math.floor(Math.random() * (maxDelay - minDelay + 1)) + minDelay;
+                const endTime = Date.now() + delay;
+
+                startTimer(endTime); 
+                activeTimer = setTimeout(advanceScreen, delay);
+            }
+        }
+
+        // Initialize and attach listeners
+        window.onload = () => {
+            challengeScreenIndex = Math.floor(Math.random() * LOOP_RANGE) + LOOP_START_INDEX;
+            
+            advanceScreen();
+            actionButton.addEventListener('click', handleButtonClick);
+            restartButton.addEventListener('click', restartGame); 
+        };
+
+    </script>
+</body>
+</html>
